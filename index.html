@@ -1,0 +1,739 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Restaurant Queue Manager</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
+
+  <style>
+    body {
+      font-family: "Kanit", sans-serif;
+    }
+
+    @keyframes pulse-red {
+      0% {
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45);
+      }
+
+      70% {
+        box-shadow: 0 0 0 18px rgba(239, 68, 68, 0);
+      }
+
+      100% {
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+      }
+    }
+
+    .animate-pulse-red {
+      animation: pulse-red 1.4s infinite;
+    }
+
+    @keyframes shake {
+      0% {
+        transform: rotate(0deg);
+      }
+
+      20% {
+        transform: rotate(-18deg);
+      }
+
+      40% {
+        transform: rotate(18deg);
+      }
+
+      60% {
+        transform: rotate(-12deg);
+      }
+
+      80% {
+        transform: rotate(12deg);
+      }
+
+      100% {
+        transform: rotate(0deg);
+      }
+    }
+
+    .animate-shake {
+      animation: shake 0.5s infinite;
+    }
+
+    .modal-backdrop {
+      background: rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(4px);
+    }
+
+    /* POS Menu Button */
+    .menu-btn {
+      transition: all 0.15s ease;
+    }
+
+    .menu-btn:active {
+      transform: scale(0.93);
+    }
+
+    .menu-btn.added {
+      animation: btn-pop 0.3s ease;
+    }
+
+    @keyframes btn-pop {
+      0% {
+        transform: scale(1);
+      }
+
+      50% {
+        transform: scale(1.1);
+      }
+
+      100% {
+        transform: scale(1);
+      }
+    }
+
+    /* Category Tab */
+    .cat-tab {
+      transition: all 0.2s ease;
+    }
+
+    .cat-tab.active {
+      background: #2563eb;
+      color: white;
+    }
+  </style>
+</head>
+
+<body class="bg-gray-50 text-gray-800 min-h-screen p-4 md:p-8">
+  <!-- Header -->
+  <header
+    class="max-w-4xl mx-auto mb-8 flex flex-col md:flex-row justify-between items-center text-center md:text-left">
+    <div>
+      <h1 class="text-3xl font-semibold text-gray-900">
+        <i class="fa-solid fa-bell-concierge text-blue-600 mr-2"></i>Queue
+        Manager
+      </h1>
+      <p class="text-gray-500 mt-1">Restaurant Pager System</p>
+    </div>
+    <div class="mt-4 md:mt-0 bg-white px-4 py-2 rounded-lg shadow-sm border border-gray-100">
+      <span class="text-gray-600 font-medium">
+        <i class="fa-solid fa-wifi text-green-500 mr-2"></i>อุปกรณ์ทั้งหมด:
+        <span id="device-count">0</span>
+      </span>
+    </div>
+  </header>
+
+  <!-- Main Grid -->
+  <main class="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6" id="device-grid">
+    <div class="text-center text-gray-400 col-span-full py-20">
+      <i class="fa-solid fa-spinner fa-spin text-3xl mb-3"></i>
+      <p>Connecting to Firebase...</p>
+    </div>
+  </main>
+
+  <!-- POS-Style Order Modal -->
+  <div id="order-modal" class="fixed inset-0 modal-backdrop z-50 flex items-end md:items-center justify-center hidden">
+    <div
+      class="bg-white rounded-t-2xl md:rounded-2xl shadow-2xl w-full max-w-lg mx-0 md:mx-4 overflow-hidden max-h-[90vh] flex flex-col">
+      <!-- Modal Header -->
+      <div class="bg-blue-600 text-white px-5 py-4 flex items-center justify-between shrink-0">
+        <h3 class="text-lg font-semibold" id="modal-title">Add Orders</h3>
+        <button onclick="closeModal()"
+          class="hover:bg-blue-700 rounded-full w-8 h-8 flex items-center justify-center transition-colors">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Category Tabs -->
+      <div class="flex gap-2 px-5 pt-4 pb-2 overflow-x-auto shrink-0" id="category-tabs">
+        <!-- Tabs rendered by JS -->
+      </div>
+
+      <!-- Menu Grid -->
+      <div class="px-5 py-3 overflow-y-auto flex-1" id="menu-grid-container">
+        <div class="grid grid-cols-3 gap-2" id="menu-grid">
+          <!-- Buttons rendered by JS -->
+        </div>
+      </div>
+
+      <!-- Custom Input -->
+      <div class="px-5 py-2 border-t border-gray-100 shrink-0">
+        <div class="flex gap-2">
+          <input type="text" id="custom-input" placeholder="Custom item..."
+            class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            onkeydown="if (event.key === 'Enter') addCustomItem();" />
+          <button onclick="addCustomItem()"
+            class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-3 py-2 rounded-lg transition-colors text-sm">
+            <i class="fa-solid fa-plus"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Order Summary (Cart) -->
+      <div class="border-t-2 border-gray-100 shrink-0">
+        <div class="px-5 py-3">
+          <div class="flex items-center justify-between mb-2">
+            <p class="text-sm font-semibold text-gray-700">
+              <i class="fa-solid fa-receipt mr-1"></i>Order List
+            </p>
+            <span class="bg-blue-100 text-blue-700 text-xs font-bold px-2 py-1 rounded-full"
+              id="order-count-badge">0</span>
+          </div>
+          <div id="order-list" class="space-y-1 max-h-32 overflow-y-auto">
+            <p class="text-gray-400 text-sm text-center py-2">
+              Tap menu items above
+            </p>
+          </div>
+        </div>
+
+        <!-- Save Button -->
+        <div class="px-5 pb-5">
+          <button onclick="saveOrders()" id="save-btn"
+            class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            disabled>
+            <i class="fa-solid fa-check mr-2"></i>Save Orders (<span id="save-count">0</span>
+            items)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-app.js";
+    import {
+      getDatabase,
+      ref,
+      onValue,
+      update,
+      push,
+      serverTimestamp,
+    } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyALqz9VvGSZjYEapWvRWmRBUjrv1bPU2zY",
+      authDomain: "iot-queue-calling.firebaseapp.com",
+      databaseURL:
+        "https://iot-queue-calling-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "iot-queue-calling",
+      storageBucket: "iot-queue-calling.firebasestorage.app",
+      messagingSenderId: "524920273185",
+      appId: "1:524920273185:web:a86c762a9ee8b2654c6660",
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const devicesRef = ref(db, "devices");
+    const callLogsRef = ref(db, "call_logs");
+    // เมื่อ user กลับมาที่หน้าเว็บ → บังคับ Firebase reconnect
+    import { goOffline, goOnline } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-database.js";
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        // กลับมาที่หน้าเว็บ → reconnect Firebase
+        goOffline(db);
+        setTimeout(() => goOnline(db), 200);
+        console.log("🔄 Firebase reconnected");
+      }
+    });
+    // ══════════════════════════════════
+    //  POS Menu Data
+    // ══════════════════════════════════
+    const menuData = {
+      Coffee: [
+        { name: "Americano", icon: "☕" },
+        { name: "Latte", icon: "☕" },
+        { name: "Cappuccino", icon: "☕" },
+        { name: "Espresso", icon: "☕" },
+        { name: "Mocha", icon: "🍫" },
+        { name: "Macchiato", icon: "☕" },
+      ],
+      Tea: [
+        { name: "Thai Tea", icon: "🧡" },
+        { name: "Green Tea", icon: "🍵" },
+        { name: "Oolong Tea", icon: "🍵" },
+        { name: "Lemon Tea", icon: "🍋" },
+        { name: "Matcha Latte", icon: "🍃" },
+        { name: "Chai Tea", icon: "🫖" },
+      ],
+      Blend: [
+        { name: "Smoothie", icon: "🥤" },
+        { name: "Frappe", icon: "🥤" },
+        { name: "Milkshake", icon: "🥛" },
+        { name: "Juice", icon: "🧃" },
+        { name: "Cocoa", icon: "🍫" },
+        { name: "Soda", icon: "🥤" },
+      ],
+      Food: [
+        { name: "Croissant", icon: "🥐" },
+        { name: "Cake", icon: "🍰" },
+        { name: "Waffle", icon: "🧇" },
+        { name: "Toast", icon: "🍞" },
+        { name: "Sandwich", icon: "🥪" },
+        { name: "Cookie", icon: "🍪" },
+      ],
+    };
+
+    const categoryIcons = {
+      Coffee: "fa-mug-hot",
+      Tea: "fa-leaf",
+      Blend: "fa-blender",
+      Food: "fa-utensils",
+    };
+
+    // ══════════════════════════════════
+    //  State
+    // ══════════════════════════════════
+    let devicesData = {};
+    let currentDeviceId = null;
+    let orderItems = [];
+    let activeCategory = "Coffee";
+
+    // ══════════════════════════════════
+    //  Realtime Listener
+    // ══════════════════════════════════
+    onValue(devicesRef, (snapshot) => {
+      devicesData = snapshot.val() || {};
+      Object.entries(devicesData).forEach(([id, device]) => {
+        const lastSeen = device.last_seen ? new Date(device.last_seen).toLocaleString("th-TH") : "ไม่มีข้อมูล";
+        console.log(`${device.name || id} | last_seen: ${lastSeen} | (${Math.round((Date.now() - device.last_seen) / 1000)}s ago)`);
+      });
+      render();
+    });
+
+    onValue(callLogsRef, (snapshot) => {
+      const callLogs = snapshot.val() || {};
+      Object.entries(callLogs).forEach(([id, log]) => {
+
+      });
+    });
+
+    // ══════════════════════════════════
+    //  Render Device Cards
+    // ══════════════════════════════════
+    function render() {
+      const grid = document.getElementById("device-grid");
+      const entries = Object.entries(devicesData);
+      document.getElementById("device-count").textContent = entries.length;
+
+      if (entries.length === 0) {
+        grid.innerHTML =
+          '<div class="text-center text-gray-400 col-span-full py-20"><i class="fa-solid fa-plug-circle-xmark text-3xl mb-3"></i><p>No devices found</p></div>';
+        return;
+      }
+
+      grid.innerHTML = "";
+      entries.forEach(([deviceId, device]) => {
+        const card = document.createElement("div");
+        const status = device.call_status || "idle";
+        const response = device.response || "stopped";
+        const orders = device.orders ? Object.values(device.orders) : [];
+        const hasOrders = orders.length > 0;
+        const isOnline = device.last_seen ? (Date.now() - device.last_seen) < 30000 : false;
+
+        let cardClasses =
+          "rounded-2xl p-6 transition-all duration-300 flex flex-col items-center text-center border-2 shadow-sm relative overflow-hidden";
+        let iconHTML = "";
+        let statusText = "";
+        let buttonsHTML = "";
+        let ordersHTML = "";
+
+        // ── Orders List ──
+        if (hasOrders) {
+          ordersHTML = `<div class="w-full mt-3 bg-white/70 rounded-xl p-3 text-left">
+                        <p class="text-xs text-gray-500 mb-2 font-medium uppercase tracking-wide">
+                            <i class="fa-solid fa-clipboard-list mr-1"></i>Orders (${orders.length})
+                        </p>
+                        <ul class="space-y-1">
+                            ${orders
+              .map(
+                (
+                  item,
+                ) => `<li class="text-sm text-gray-700 flex items-center gap-2">
+                                <i class="fa-solid fa-mug-hot text-orange-400 text-xs"></i>${item}
+                            </li>`,
+              )
+              .join("")}
+                        </ul>
+                    </div>`;
+        }
+
+        if (status === "idle") {
+          if (!isOnline) {
+            // ── OFFLINE ──
+            cardClasses += " bg-gray-100 border-gray-300 opacity-70";
+            iconHTML = `<div class="w-16 h-16 bg-gray-200 text-gray-400 rounded-full flex items-center justify-center mb-4">
+                                    <i class="fa-solid fa-pager text-2xl"></i>
+                                </div>`;
+            statusText = '<span class="text-red-500 font-medium"><i class="fa-solid fa-circle text-xs mr-1"></i>Offline</span>';
+            buttonsHTML = `<div class="w-full mt-4 space-y-2 max-w-xs">
+                        <button disabled class="w-full py-3 px-6 bg-gray-400 text-white rounded-xl font-medium cursor-not-allowed opacity-60">
+                            <i class="fa-solid fa-bell-slash mr-2"></i>CALL (offline)
+                        </button>
+                        <button data-action="add-order" data-device="${deviceId}"
+                            class="w-full py-3 px-6 bg-white border-2 border-gray-300 hover:border-blue-500 hover:bg-blue-50 text-gray-700 rounded-xl font-medium transition-all transform active:scale-95">
+                            <i class="fa-solid fa-plus mr-2"></i>Add Order
+                        </button>
+                    </div>`;
+          } else {
+            // ── ONLINE ──
+            cardClasses += hasOrders
+              ? " bg-blue-50 border-blue-200 hover:shadow-md"
+              : " bg-white border-gray-200 hover:shadow-md";
+            iconHTML = `<div class="w-16 h-16 ${hasOrders ? "bg-blue-100 text-blue-500" : "bg-gray-100 text-gray-400"} rounded-full flex items-center justify-center mb-4">
+                                    <i class="fa-solid fa-pager text-2xl"></i>
+                                </div>`;
+            statusText = hasOrders
+              ? '<span class="text-blue-600 font-medium"><i class="fa-solid fa-clipboard-check mr-1"></i>Orders Ready</span>'
+              : '<span class="text-green-600 font-medium"><i class="fa-solid fa-circle text-xs mr-1"></i>Online</span>';
+
+            buttonsHTML = `<div class="w-full mt-4 space-y-2 max-w-xs">
+                        <button data-action="call" data-device="${deviceId}"
+                            class="w-full py-3 px-6 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-medium transition-colors shadow-lg shadow-blue-200 transform active:scale-95">
+                            <i class="fa-solid fa-bell mr-2"></i>CALL${hasOrders ? ` (${orders.length} items)` : ""}
+                        </button>
+                        <button data-action="add-order" data-device="${deviceId}"
+                            class="w-full py-3 px-6 bg-white border-2 border-gray-300 hover:border-blue-500 hover:bg-blue-50 text-gray-700 rounded-xl font-medium transition-all transform active:scale-95">
+                            <i class="fa-solid fa-plus mr-2"></i>Add Order
+                        </button>
+                        ${hasOrders
+                ? `
+                        <button data-action="clear" data-device="${deviceId}"
+                            class="w-full py-2 px-4 text-red-400 hover:text-red-600 text-sm font-medium transition-colors">
+                            <i class="fa-solid fa-trash-can mr-1"></i>Clear Orders
+                        </button>`
+                : ""
+              }
+                    </div>`;
+          }
+        } else if (status === "calling" && response !== "ringing") {
+          cardClasses += " bg-yellow-50 border-yellow-300";
+          iconHTML = `<div class="w-16 h-16 bg-yellow-100 rounded-full flex items-center justify-center mb-4 text-yellow-600">
+                                    <i class="fa-solid fa-circle-notch fa-spin text-2xl"></i>
+                                </div>`;
+          statusText =
+            '<span class="text-yellow-700 font-medium">Connecting...</span>';
+          buttonsHTML = `<div class="w-full mt-4 max-w-xs">
+                        <button disabled class="w-full py-3 px-6 bg-yellow-400 text-white rounded-xl font-medium cursor-not-allowed opacity-80 flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-spinner fa-spin"></i> CONNECTING...
+                        </button>
+                    </div>`;
+        } else if (status === "calling" && response === "ringing") {
+          cardClasses += " bg-red-50 border-red-500 animate-pulse-red";
+          iconHTML = `<div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mb-4 text-red-600 animate-shake">
+                                    <i class="fa-solid fa-bell text-2xl"></i>
+                                </div>`;
+          statusText =
+            '<span class="text-red-700 font-bold tracking-wide">RINGING!</span>';
+          buttonsHTML = `<div class="w-full mt-4 max-w-xs">
+                        <button data-action="stop" data-device="${deviceId}"
+                            class="w-full py-3 px-6 bg-red-600 hover:bg-red-700 text-white rounded-xl font-medium transition-colors shadow-lg shadow-red-200 transform active:scale-95">
+                            <i class="fa-solid fa-hand mr-2"></i>STOP
+                        </button>
+                    </div>`;
+        }
+
+        card.className = cardClasses;
+        card.innerHTML = `
+                    ${iconHTML}
+                    <h2 class="text-xl font-semibold text-gray-800 mb-1">${device.name || deviceId}</h2>
+                    ${statusText}
+                    ${ordersHTML}
+                    ${buttonsHTML}
+                `;
+        grid.appendChild(card);
+      });
+
+      // Attach event listeners
+      grid.querySelectorAll('[data-action="add-order"]').forEach((btn) => {
+        btn.addEventListener("click", () => openModal(btn.dataset.device));
+      });
+      grid.querySelectorAll('[data-action="call"]').forEach((btn) => {
+        btn.addEventListener("click", () => startCall(btn.dataset.device));
+      });
+      grid.querySelectorAll('[data-action="stop"]').forEach((btn) => {
+        btn.addEventListener("click", () => stopCall(btn.dataset.device));
+      });
+      grid.querySelectorAll('[data-action="clear"]').forEach((btn) => {
+        btn.addEventListener("click", () => clearOrders(btn.dataset.device));
+      });
+    }
+
+    // ══════════════════════════════════
+    //  Periodic re-render (เช็ค online/offline ทุก 10 วิ)
+    // ══════════════════════════════════
+    setInterval(() => {
+      if (Object.keys(devicesData).length > 0) {
+        render();
+      }
+    }, 10000);
+
+    // ══════════════════════════════════
+    //  POS Modal
+    // ══════════════════════════════════
+
+    function openModal(deviceId) {
+      currentDeviceId = deviceId;
+      const device = devicesData[deviceId];
+      document.getElementById("modal-title").textContent =
+        `${device?.name || deviceId}`;
+
+      // Load existing orders
+      const existingOrders = device?.orders
+        ? Object.values(device.orders)
+        : [];
+      orderItems = [...existingOrders];
+
+      activeCategory = "Coffee";
+      renderCategoryTabs();
+      renderMenuGrid();
+      renderOrderList();
+      document.getElementById("custom-input").value = "";
+      document.getElementById("order-modal").classList.remove("hidden");
+    }
+    window.openModal = openModal;
+
+    function closeModal() {
+      document.getElementById("order-modal").classList.add("hidden");
+      currentDeviceId = null;
+      orderItems = [];
+    }
+    window.closeModal = closeModal;
+
+    // ── Category Tabs ──
+    function renderCategoryTabs() {
+      const container = document.getElementById("category-tabs");
+      container.innerHTML = Object.keys(menuData)
+        .map(
+          (cat) => `
+                <button onclick="setCategory('${cat}')" class="cat-tab flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap border border-gray-200 ${cat === activeCategory ? "active" : "bg-white text-gray-600 hover:bg-gray-100"}">
+                    <i class="fa-solid ${categoryIcons[cat]}"></i>${cat}
+                </button>
+            `,
+        )
+        .join("");
+    }
+
+    function setCategory(cat) {
+      activeCategory = cat;
+      renderCategoryTabs();
+      renderMenuGrid();
+    }
+    window.setCategory = setCategory;
+
+    // ── Menu Grid ──
+    function renderMenuGrid() {
+      const grid = document.getElementById("menu-grid");
+      const items = menuData[activeCategory] || [];
+
+      grid.innerHTML = items
+        .map(
+          (item) => `
+                <button onclick="addMenuItem('${item.name}')" class="menu-btn flex flex-col items-center justify-center gap-1 bg-gray-50 hover:bg-blue-50 hover:border-blue-300 border-2 border-gray-200 rounded-xl p-3 min-h-[80px]">
+                    <span class="text-2xl">${item.icon}</span>
+                    <span class="text-xs font-medium text-gray-700 leading-tight">${item.name}</span>
+                </button>
+            `,
+        )
+        .join("");
+    }
+
+    // ── Add Menu Item (from POS grid) ──
+    function addMenuItem(name) {
+      orderItems.push(name);
+      renderOrderList();
+
+      // Visual feedback: flash the button
+      const buttons = document.querySelectorAll(".menu-btn");
+      buttons.forEach((btn) => {
+        if (btn.textContent.includes(name)) {
+          btn.classList.add("added");
+          setTimeout(() => btn.classList.remove("added"), 300);
+        }
+      });
+    }
+    window.addMenuItem = addMenuItem;
+
+    // ── Custom Item ──
+    function addCustomItem() {
+      const input = document.getElementById("custom-input");
+      const value = input.value.trim();
+      if (!value) return;
+      orderItems.push(value);
+      input.value = "";
+      input.focus();
+      renderOrderList();
+    }
+    window.addCustomItem = addCustomItem;
+
+    // ── Remove Item ──
+    function removeOrderItem(index) {
+      orderItems.splice(index, 1);
+      renderOrderList();
+    }
+    window.removeOrderItem = removeOrderItem;
+
+    // ── Render Order List ──
+    function renderOrderList() {
+      const list = document.getElementById("order-list");
+      const badge = document.getElementById("order-count-badge");
+      const saveBtn = document.getElementById("save-btn");
+      const saveCount = document.getElementById("save-count");
+
+      badge.textContent = orderItems.length;
+      saveCount.textContent = orderItems.length;
+      saveBtn.disabled = orderItems.length === 0;
+
+      if (orderItems.length === 0) {
+        list.innerHTML =
+          '<p class="text-gray-400 text-sm text-center py-2">Tap menu items above</p>';
+        return;
+      }
+
+      // Group duplicate items with count
+      const grouped = {};
+      console.log("grouped", grouped);
+      orderItems.forEach((item) => {
+        grouped[item] = (grouped[item] || 0) + 1;
+      });
+
+      list.innerHTML = Object.entries(grouped)
+        .map(([name, count]) => {
+          const firstIndex = orderItems.indexOf(name);
+          return `
+                <div class="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2">
+                    <span class="text-sm text-gray-700 flex items-center gap-2">
+                        ${count > 1 ? `<span class="bg-blue-600 text-white text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center">${count}</span>` : '<i class="fa-solid fa-mug-hot text-orange-400 text-xs"></i>'}
+                        ${name}
+                    </span>
+                    <button onclick="removeOrderItem(${firstIndex})" class="text-red-400 hover:text-red-600 transition-colors px-1">
+                        <i class="fa-solid fa-minus text-xs"></i>
+                    </button>
+                </div>`;
+        })
+        .join("");
+    }
+
+    // ── Save Orders to Firebase ──
+    function saveOrders() {
+      if (!currentDeviceId || orderItems.length === 0) return;
+
+      const orders = {};
+      orderItems.forEach((item, i) => {
+        orders[`order_${i + 1}`] = item;
+      });
+
+      update(ref(db), {
+        [`devices/${currentDeviceId}/orders`]: orders,
+      });
+
+      closeModal();
+    }
+    window.saveOrders = saveOrders;
+
+    // ══════════════════════════════════
+    //  Actions: Call / Stop / Clear
+    // ══════════════════════════════════
+
+    // Connection timeout trackers
+    let connectionTimers = {};
+
+    function startCall(deviceId) {
+      const device = devicesData[deviceId];
+      const orders = device?.orders || {};
+      if (Date.now() - device.last_seen > 30000) {
+
+        Toastify({
+          text: `⚠️ ${device?.name || deviceId} อุปกรณ์ออฟไลน์ ไม่สามารถเรียกได้`,
+          duration: 5000,
+          gravity: "top",
+          position: "right",
+          style: {
+            background: "#ef4444",
+            borderRadius: "12px",
+            fontFamily: "Kanit",
+            fontSize: "14px",
+            padding: "12px 20px",
+            boxShadow: "0 4px 12px rgba(239, 68, 68, 0.3)",
+          },
+        }).showToast();
+        return;
+      }
+      update(ref(db), {
+        [`devices/${deviceId}/call_status`]: "calling",
+      }).then(() => {
+        if (connectionTimers[deviceId])
+          clearTimeout(connectionTimers[deviceId]);
+        connectionTimers[deviceId] = setTimeout(() => {
+          // Re-check current device state
+          const current = devicesData[deviceId];
+          if (
+            current?.call_status === "calling" &&
+            current?.response !== "ringing"
+          ) {
+            // ESP32 didn't respond — reset
+            update(ref(db), {
+              [`devices/${deviceId}/call_status`]: "idle",
+              [`devices/${deviceId}/response`]: "stopped",
+            });
+            Toastify({
+              text: `⚠️ ${current?.name || deviceId} — Connection timeout! Device did not respond.`,
+              duration: 5000,
+              gravity: "top",
+              position: "right",
+              style: {
+                background: "#ef4444",
+                borderRadius: "12px",
+                fontFamily: "Kanit",
+                fontSize: "14px",
+                padding: "12px 20px",
+                boxShadow: "0 4px 12px rgba(239, 68, 68, 0.3)",
+              },
+            }).showToast();
+          }
+          delete connectionTimers[deviceId];
+        }, 5000);
+      });
+    }
+    window.startCall = startCall;
+
+    function stopCall(deviceId) {
+      const device = devicesData[deviceId];
+      const orders = device?.orders || {};
+
+      update(ref(db), {
+        [`devices/${deviceId}/call_status`]: "idle",
+        [`devices/${deviceId}/response`]: "stopped",
+        [`devices/${deviceId}/orders`]: null,
+      }).then(() => {
+        // บันทึก log เฉพาะตอนเรียกสำเร็จ (ลูกค้ามารับแล้ว)
+        const logRef = push(ref(db, "call_logs"));
+        update(ref(db), {
+          [`call_logs/${logRef.key}`]: {
+            device_id: deviceId,
+            device_name: device?.name || deviceId,
+            orders: orders,
+            action: "completed",
+            timestamp: serverTimestamp(),
+          },
+        });
+      });
+    }
+    window.stopCall = stopCall;
+
+    function clearOrders(deviceId) {
+      update(ref(db), {
+        [`devices/${deviceId}/orders`]: null,
+      });
+    }
+    window.clearOrders = clearOrders;
+  </script>
+</body>
+
+</html>

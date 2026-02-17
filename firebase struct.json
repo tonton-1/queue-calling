@@ -1,0 +1,21 @@
+{
+  "devices": {
+    "device_1": {
+      "name": "Device 1",
+      "call_status": "idle",
+      "response": "stopped",
+      "orders": {},
+      "last_seen": 1739789222000,
+      "is_online": true
+    },
+    "device_2": {
+      "name": "Device 2",
+      "call_status": "idle",
+      "response": "stopped",
+      "orders": {},
+      "last_seen": 1739789222000,
+      "is_online": true
+    }
+  },
+  "call_logs": {}
+}
