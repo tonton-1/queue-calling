@@ -4,12 +4,12 @@
 #include "addons/TokenHelper.h"
 #include "addons/RTDBHelper.h"
 
-#define WIFI_SSID "Xiaomi_630E"
-#define WIFI_PASSWORD "10151924"
+// #define WIFI_SSID "Xiaomi_630E"
+// #define WIFI_PASSWORD "10151924"
 // #define WIFI_SSID "laptop555"
 // #define WIFI_PASSWORD "14789632"
-// #define WIFI_SSID "5555"
-// #define WIFI_PASSWORD "1357802468"
+#define WIFI_SSID "5555"
+#define WIFI_PASSWORD "1357802468"
 
 #define API_KEY "AIzaSyALqz9VvGSZjYEapWvRWmRBUjrv1bPU2zY"
 #define DATABASE_URL "https://iot-queue-calling-default-rtdb.asia-southeast1.firebasedatabase.app" 

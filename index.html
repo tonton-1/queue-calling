@@ -120,11 +120,19 @@
       </h1>
       <p class="text-gray-500 mt-1">Restaurant Pager System</p>
     </div>
-    <div class="mt-4 md:mt-0 bg-white px-4 py-2 rounded-lg shadow-sm border border-gray-100">
-      <span class="text-gray-600 font-medium">
-        <i class="fa-solid fa-wifi text-green-500 mr-2"></i>อุปกรณ์ทั้งหมด:
-        <span id="device-count">0</span>
-      </span>
+    <div class="mt-4 md:mt-0 flex gap-3">
+      <div class="bg-white px-4 py-2 rounded-lg shadow-sm border border-gray-100">
+        <span class="text-gray-600 font-medium">
+          <i class="fa-solid fa-wifi text-green-500 mr-2"></i>อุปกรณ์ทั้งหมด:
+          <span id="device-count">0</span>
+        </span>
+      </div>
+      <div class="bg-white px-4 py-2 rounded-lg shadow-sm border border-gray-100">
+        <span class="text-gray-600 font-medium">
+          <i class="fa-solid fa-users text-blue-500 mr-2"></i>ลูกค้าวันนี้:
+          <span id="today-customer-count" class="text-blue-600 font-semibold">0</span>
+        </span>
+      </div>
     </div>
   </header>
 
@@ -309,9 +317,20 @@
 
     onValue(callLogsRef, (snapshot) => {
       const callLogs = snapshot.val() || {};
-      Object.entries(callLogs).forEach(([id, log]) => {
 
+      // นับจำนวนลูกค้าวันนี้
+      const now = new Date();
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+     
+      let todayCount = 0;
+
+      Object.entries(callLogs).forEach(([id, log]) => {
+        if (log.timestamp && log.timestamp >= todayStart) {
+          todayCount++;
+        }
       });
+
+      document.getElementById("today-customer-count").textContent = todayCount;
     });
 
     // ══════════════════════════════════
@@ -474,9 +493,9 @@
       }
     }, 10000);
 
-    // ══════════════════════════════════
-    //  POS Modal
-    // ══════════════════════════════════
+
+    //  Modal
+  
 
     function openModal(deviceId) {
       currentDeviceId = deviceId;
