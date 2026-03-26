@@ -17,5 +17,153 @@
       "is_online": true
     }
   },
-  "call_logs": {}
+  "call_logs": {},
+  "menu": {
+    "Coffee": [
+      {
+        "name": "Americano",
+        "icon": "☕",
+        "img": "assets/americano.png",
+        "price": 50
+      },
+      {
+        "name": "Latte",
+        "icon": "☕",
+        "img": "assets/latte.png",
+        "price": 55
+      },
+      {
+        "name": "Cappuccino",
+        "icon": "☕",
+        "img": "assets/cappuccino.png",
+        "price": 60
+      },
+      {
+        "name": "Espresso",
+        "icon": "☕",
+        "img": "assets/espresso.png",
+        "price": 45
+      },
+      {
+        "name": "Mocha",
+        "icon": "🍫",
+        "img": "assets/mocha.png",
+        "price": 65
+      },
+      {
+        "name": "Macchiato",
+        "icon": "☕",
+        "img": "assets/macchiato.png",
+        "price": 60
+      }
+    ],
+    "Tea": [
+      {
+        "name": "Thai Tea",
+        "icon": "🧡",
+        "img": "assets/thaitea.png",
+        "price": 45
+      },
+      {
+        "name": "Green Tea",
+        "icon": "🍵",
+        "img": "assets/greentea.png",
+        "price": 50
+      },
+      {
+        "name": "Oolong Tea",
+        "icon": "🍵",
+        "img": "assets/oolong.png",
+        "price": 50
+      },
+      {
+        "name": "Lemon Tea",
+        "icon": "🍋",
+        "img": "assets/lemon_tea.png",
+        "price": 45
+      },
+      {
+        "name": "Matcha Latte",
+        "icon": "🍃",
+        "img": "assets/matcha_latte.png",
+        "price": 65
+      },
+      {
+        "name": "Chai Tea",
+        "icon": "🫖",
+        "img": "assets/chai_tea.png",
+        "price": 55
+      }
+    ],
+    "Blend": [
+      {
+        "name": "Smoothie",
+        "icon": "🥤",
+        "img": "assets/smoothie.png",
+        "price": 70
+      },
+      {
+        "name": "Frappe",
+        "icon": "🥤",
+        "img": "assets/frappe.png",
+        "price": 80
+      },
+      {
+        "name": "Milkshake",
+        "icon": "🥛",
+        "img": "assets/milkshake.png",
+        "price": 75
+      },
+      {
+        "name": "Juice",
+        "icon": "🧃",
+        "img": "assets/juice.png",
+        "price": 60
+      },
+      {
+        "name": "Cocoa",
+        "icon": "🍫",
+        "img": "assets/cocoa.png",
+        "price": 55
+      },
+      {
+        "name": "Lemon Soda",
+        "icon": "🥤",
+        "img": "assets/soda.png",
+        "price": 45
+      }
+    ],
+    "Food": [
+      {
+        "name": "Croissant",
+        "icon": "🥐",
+        "price": 45
+      },
+      {
+        "name": "Cake",
+        "icon": "🍰",
+        "price": 75
+      },
+      {
+        "name": "Waffle",
+        "icon": "🧇",
+        "price": 60
+      },
+      {
+        "name": "Toast",
+        "icon": "🍞",
+        "price": 35
+      },
+      {
+        "name": "Sandwich",
+        "icon": "🥪",
+        "price": 55
+      },
+      {
+        "name": "Cookie",
+        "icon": "🍪",
+        "price": 30
+      }
+    ]
+  }
 }

@@ -15,8 +15,12 @@
 #define DATABASE_URL "https://iot-queue-calling-default-rtdb.asia-southeast1.firebasedatabase.app" 
 
 
-#define DEVICE_PATH "/devices/device_1/call_status"
-#define DEVICE_ROOT "/devices/device_1"
+// #define DEVICE_PATH "/devices/device_1/call_status"
+// #define DEVICE_ROOT "/devices/device_1"
+
+#define DEVICE_PATH "/devices/device_2/call_status"
+#define DEVICE_ROOT "/devices/device_2"
+
 // กำหนดขาอุปกรณ์
 #define BUZZER_PIN 18  
 #define LED_PIN 4
@@ -121,6 +125,7 @@ void loop() {
         outputState = LOW;
       }
       digitalWrite(BUZZER_PIN, outputState);
+      
       digitalWrite(LED_PIN, outputState);
     }
   }else {

@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="th">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>สรุปยอดขาย – Queue Manager</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+  <style>
+    body {
+      font-family: "Kanit", sans-serif;
+    }
+
+    .card-enter {
+      animation: fadeUp 0.25s ease-out both;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .stat-bar {
+      transition: width 0.5s cubic-bezier(.4, 0, .2, 1);
+    }
+
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      opacity: 0.45;
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body class="bg-slate-50 text-gray-800 min-h-screen">
+
+  <!-- Sticky Navbar -->
+  <nav class="bg-white border-b border-gray-100 shadow-sm sticky top-0 z-20">
+    <div class="max-w-5xl mx-auto px-4 md:px-6 h-14 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center shrink-0 shadow-sm shadow-blue-200">
+          <i class="fa-solid fa-shop text-white text-sm"></i>
+        </div>
+        <div class="leading-tight">
+          <p class="font-semibold text-gray-900 text-sm">สรุปยอดขาย</p>
+          <p class="text-xs text-gray-400">ข้อมูลรายได้และรายการสั่งซื้อ</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <span id="loading-indicator" class="text-xs text-gray-400 flex items-center gap-1.5">
+          <i class="fa-solid fa-spinner fa-spin"></i>กำลังโหลด...
+        </span>
+        <button onclick="openMenuModal()"
+          class="flex items-center gap-1.5 text-sm text-gray-500 hover:text-blue-600 px-3 py-1.5 rounded-lg hover:bg-blue-50 transition-all">
+          <i class="fa-solid fa-book-open text-xs"></i>เมนู
+        </button>
+        <a href="index.html"
+          class="flex items-center gap-1.5 text-sm text-gray-500 hover:text-blue-600 px-3 py-1.5 rounded-lg hover:bg-blue-50 transition-all">
+          <i class="fa-solid fa-arrow-left text-xs"></i>กลับ
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="max-w-5xl mx-auto px-4 md:px-6 py-6 space-y-6">
+
+    <!-- Date Filter Card -->
+    <section class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+      <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">
+        <i class="fa-solid fa-calendar-days mr-1.5 text-blue-400"></i>กรองช่วงเวลา
+      </p>
+
+      <!-- Quick chips -->
+      <div class="flex flex-wrap gap-2 mb-4">
+        <button onclick="setQuickFilter('all')" class="quick-chip text-xs px-3 py-1.5 rounded-full border border-gray-200 text-gray-600
+                 hover:border-blue-400 hover:text-blue-600 hover:bg-blue-50 transition-all active:scale-95">
+          ทั้งหมด
+        </button>
+        <button onclick="setQuickFilter(0)" class="quick-chip text-xs px-3 py-1.5 rounded-full border border-gray-200 text-gray-600
+                 hover:border-blue-400 hover:text-blue-600 hover:bg-blue-50 transition-all active:scale-95">
+          วันนี้
+        </button>
+        <button onclick="setQuickFilter(7)" class="quick-chip text-xs px-3 py-1.5 rounded-full border border-gray-200 text-gray-600
+                 hover:border-blue-400 hover:text-blue-600 hover:bg-blue-50 transition-all active:scale-95">
+          7 วันล่าสุด
+        </button>
+        <button onclick="setQuickFilter(30)" class="quick-chip text-xs px-3 py-1.5 rounded-full border border-gray-200 text-gray-600
+                 hover:border-blue-400 hover:text-blue-600 hover:bg-blue-50 transition-all active:scale-95">
+          30 วันล่าสุด
+        </button>
+      </div>
+
+      <!-- Custom range -->
+      <div class="flex flex-wrap gap-3 items-end">
+        <div class="flex flex-col gap-1">
+          <label class="text-xs text-gray-500">จากวันที่</label>
+          <input type="date" id="filter-start" class="border border-gray-200 bg-gray-50 hover:bg-white rounded-xl px-3 py-2 text-sm
+                   focus:outline-none focus:ring-2 focus:ring-blue-300 focus:border-blue-400 transition-colors" />
+        </div>
+        <div class="flex flex-col gap-1">
+          <label class="text-xs text-gray-500">ถึงวันที่</label>
+          <input type="date" id="filter-end" class="border border-gray-200 bg-gray-50 hover:bg-white rounded-xl px-3 py-2 text-sm
+                   focus:outline-none focus:ring-2 focus:ring-blue-300 focus:border-blue-400 transition-colors" />
+        </div>
+        <div class="flex gap-2">
+          <button onclick="applyFilter()" class="bg-blue-600 hover:bg-blue-700 active:scale-95 text-white px-5 py-2 rounded-xl
+                   text-sm font-medium shadow-sm shadow-blue-200 transition-all">
+            <i class="fa-solid fa-magnifying-glass mr-1.5"></i>ค้นหา
+          </button>
+          <button onclick="clearFilter()" class="border border-gray-200 bg-white hover:bg-gray-50 active:scale-95 text-gray-600
+                   px-4 py-2 rounded-xl text-sm transition-all">
+            <i class="fa-solid fa-rotate-left mr-1"></i>รีเซ็ต
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Summary Cards -->
+    <section>
+      <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3 px-1">สรุปภาพรวม</p>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3" id="summary-cards">
+        <div class="bg-white rounded-2xl border border-gray-100 h-28 animate-pulse"></div>
+        <div class="bg-white rounded-2xl border border-gray-100 h-28 animate-pulse"></div>
+        <div class="bg-white rounded-2xl border border-gray-100 h-28 animate-pulse"></div>
+        <div class="bg-white rounded-2xl border border-gray-100 h-28 animate-pulse"></div>
+      </div>
+    </section>
+
+    <!-- Daily Breakdown -->
+    <section>
+      <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3 px-1">รายงานรายวัน</p>
+      <div id="daily-breakdown"></div>
+    </section>
+
+  </div>
+
+  <!-- Firebase SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-app.js";
+    import {
+      getDatabase,
+      ref,
+      onValue,
+      remove,
+      goOffline,
+      goOnline,
+    } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyALqz9VvGSZjYEapWvRWmRBUjrv1bPU2zY",
+      authDomain: "iot-queue-calling.firebaseapp.com",
+      databaseURL:
+        "https://iot-queue-calling-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "iot-queue-calling",
+      storageBucket: "iot-queue-calling.firebasestorage.app",
+      messagingSenderId: "524920273185",
+      appId: "1:524920273185:web:a86c762a9ee8b2654c6660",
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        goOffline(db);
+        setTimeout(() => goOnline(db), 200);
+      }
+    });
+
+    // ── State ──
+    let allLogs = [];
+    let filterStart = null;
+    let filterEnd = null;
+    // ── Menu State ──
+    let menuData = null;
+
+    // ── Menu Firebase Listener ──
+    onValue(ref(db, "menu"), (snapshot) => {
+      menuData = snapshot.val() || {};
+    });
+
+    // ── Menu Modal ──
+    window.openMenuModal = function () {
+      document.getElementById("menu-modal").classList.remove("hidden");
+      document.body.style.overflow = "hidden";
+      renderMenuModal();
+    };
+
+    window.closeMenuModal = function () {
+      document.getElementById("menu-modal").classList.add("hidden");
+      document.body.style.overflow = "";
+    };
+
+    function renderMenuModal() {
+      const body = document.getElementById("menu-modal-body");
+      if (!menuData || Object.keys(menuData).length === 0) {
+        body.innerHTML = `
+      <div class="text-center py-16 text-gray-400">
+        <i class="fa-solid fa-bowl-food text-3xl mb-3"></i>
+        <p class="text-sm">ไม่พบข้อมูลเมนู</p>
+      </div>`;
+        return;
+      }
+
+      const categoryColors = {
+        Coffee: "bg-amber-50 text-amber-700 border-amber-200",
+        Tea: "bg-green-50 text-green-700 border-green-200",
+        Blend: "bg-purple-50 text-purple-700 border-purple-200",
+        Food: "bg-rose-50 text-rose-700 border-rose-200",
+      };
+
+      body.innerHTML = Object.entries(menuData).map(([category, items]) => {
+        const colorClass = categoryColors[category] || "bg-gray-50 text-gray-700 border-gray-200";
+        const itemsArr = Array.isArray(items) ? items : Object.values(items);
+
+        const itemsHTML = itemsArr.map(item => `
+  <div class="flex flex-col items-center gap-2 bg-gray-50 rounded-2xl border border-gray-100 p-3">
+    <div class="w-14 h-14 rounded-xl overflow-hidden bg-white border border-gray-100 shrink-0 flex items-center justify-center">
+      ${item.img
+            ? `<img src="${item.img}" alt="${item.name}"
+             class="w-full h-full object-cover"
+             onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" />
+           <span class="text-2xl hidden w-full h-full items-center justify-center">${item.icon || "🍽️"}</span>`
+            : `<span class="text-2xl">${item.icon || "🍽️"}</span>`
+          }
+    </div>
+    <span class="text-xs text-gray-700 text-center leading-tight font-medium">${item.name}</span>
+    <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-100 tabular-nums">
+      ฿${(item.price || 0).toLocaleString("th-TH")}
+    </span>
+  </div>`
+        ).join("");
+
+        return `
+      <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+        <div class="px-4 py-2.5 border-b border-gray-50 flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider ${colorClass} px-2.5 py-1 rounded-full border">
+            ${category}
+          </span>
+          <span class="text-xs text-gray-400">${itemsArr.length} รายการ</span>
+        </div>
+      <div class="grid grid-cols-3 gap-3 p-4">
+  ${itemsHTML}
+</div>
+      </div>`;
+      }).join("");
+    }
+    // ── Helpers ──
+
+    function dateKey(ts) {
+      const d = new Date(ts);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function formatDateTH(key) {
+      const [y, m, d] = key.split("-");
+      const months = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+      return `${parseInt(d)} ${months[parseInt(m) - 1]} ${parseInt(y) + 543}`;
+    }
+
+    function fmt(n) {
+      return n.toLocaleString("th-TH");
+    }
+
+    function isoDate(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    // ── Quick Filter ──
+    window.setQuickFilter = function (days) {
+      if (days === 'all') {
+        clearFilter();
+        return;
+      }
+
+      const now = new Date();
+      const end = new Date(now);
+      end.setHours(23, 59, 59, 999);
+      const start = new Date(now);
+      start.setDate(start.getDate() - (days === 0 ? 0 : days - 1));
+      start.setHours(0, 0, 0, 0);
+      document.getElementById("filter-start").value = isoDate(start);
+      document.getElementById("filter-end").value = isoDate(end);
+      filterStart = start.getTime();
+      filterEnd = end.getTime();
+      renderAll();
+    };
+
+    // ── Filter Controls ──
+    window.applyFilter = function () {
+      const s = document.getElementById("filter-start").value;
+      const e = document.getElementById("filter-end").value;
+      filterStart = s ? new Date(s).setHours(0, 0, 0, 0) : null;
+      filterEnd = e ? new Date(e).setHours(23, 59, 59, 999) : null;
+      renderAll();
+    };
+
+    window.clearFilter = function () {
+      document.getElementById("filter-start").value = "";
+      document.getElementById("filter-end").value = "";
+      filterStart = null;
+      filterEnd = null;
+      renderAll();
+    };
+
+    // ── Firebase Listener ──
+    onValue(ref(db, "call_logs"), (snapshot) => {
+      const raw = snapshot.val() || {};
+
+      allLogs = Object.entries(raw)
+        .filter(([key, log]) => log.action === "completed" && log.timestamp)
+        .map(([key, log]) => ({ ...log, _key: key }));  // ← แนบ key ไว้กับ log
+
+      document.getElementById("loading-indicator").classList.add("hidden");
+      renderAll();
+    });
+
+    // ── Render ──
+    function renderAll() {
+      const logs = allLogs.filter((log) => {
+        const ts = log.timestamp;
+        if (filterStart && ts < filterStart) return false;
+        if (filterEnd && ts > filterEnd) return false;
+        return true;
+      });
+
+      const byDay = {};
+      logs.forEach((log) => {
+        const key = dateKey(log.timestamp);
+        if (!byDay[key]) byDay[key] = { customers: 0, revenue: 0, items: {}, logs: [] };
+        byDay[key].customers++;
+        byDay[key].revenue += log.total_price || 0;
+        byDay[key].logs.push(log);  // ← เพิ่มบรรทัดนี้
+        const orders = log.orders ? Object.values(log.orders) : [];
+        orders.forEach((item) => {
+          byDay[key].items[item] = (byDay[key].items[item] || 0) + 1;
+        });
+      });
+
+      const sortedDays = Object.keys(byDay).sort();
+      renderSummaryCards(logs, byDay, sortedDays);
+      renderDailyBreakdown(sortedDays, byDay);
+    }
+
+    // ── Summary Cards ──
+    function renderSummaryCards(logs, byDay, sortedDays) {
+      const totalCustomers = logs.length;
+      const totalRevenue = logs.reduce((s, l) => s + (l.total_price || 0), 0);
+      const totalDays = sortedDays.length;
+      const avgRevenue = totalDays > 0 ? Math.round(totalRevenue / totalDays) : 0;
+
+      const allItems = {};
+      logs.forEach((l) => {
+        const orders = l.orders ? Object.values(l.orders) : [];
+        orders.forEach((i) => { allItems[i] = (allItems[i] || 0) + 1; });
+      });
+      const topItem = Object.entries(allItems).sort((a, b) => b[1] - a[1])[0];
+
+      const cards = [
+        {
+          icon: "fa-users", bg: "bg-blue-100", color: "text-blue-500",
+          label: "ลูกค้าทั้งหมด", value: fmt(totalCustomers), unit: "คน",
+          numColor: "text-blue-700", big: true,
+        },
+        {
+          icon: "fa-baht-sign", bg: "bg-emerald-100", color: "text-emerald-500",
+          label: "รายได้รวม", value: fmt(totalRevenue), unit: "บาท",
+          numColor: "text-emerald-700", big: true,
+        },
+        {
+          icon: "fa-chart-bar", bg: "bg-violet-100", color: "text-violet-500",
+          label: "รายได้เฉลี่ย/วัน", value: fmt(avgRevenue), unit: "บาท",
+          numColor: "text-violet-700", big: true,
+        },
+        {
+          icon: "fa-fire-flame-curved", bg: "bg-amber-100", color: "text-amber-500",
+          label: "เมนูยอดนิยม", value: topItem ? topItem[0] : "—", unit: topItem ? `${topItem[1]} ครั้ง` : "",
+          numColor: "text-amber-700", big: false,
+        },
+      ];
+
+      document.getElementById("summary-cards").innerHTML = cards.map((c, i) => `
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 flex flex-col gap-3 card-enter"
+             style="animation-delay:${i * 50}ms">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-gray-500">${c.label}</span>
+            <div class="w-8 h-8 ${c.bg} ${c.color} rounded-xl flex items-center justify-center text-sm shrink-0">
+              <i class="fa-solid ${c.icon}"></i>
+            </div>
+          </div>
+          <div>
+            <p class="${c.big ? "text-3xl" : "text-lg"} font-semibold ${c.numColor} leading-tight">${c.value}</p>
+            <p class="text-xs text-gray-400 mt-0.5">${c.unit}</p>
+          </div>
+        </div>
+      `).join("");
+    }
+    // formatTime() → แปลง timestamp เป็น "14:30"
+    function formatTime(ts) {
+      const d = new Date(ts);
+      return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    }
+    window.deleteLog = function (key) {
+      if (!confirm("ลบประวัตินี้?")) return;
+      remove(ref(db, `call_logs/${key}`));
+    };
+    // ── Daily Breakdown ──
+    function renderDailyBreakdown(sortedDays, byDay) {
+      const container = document.getElementById("daily-breakdown");
+
+      if (sortedDays.length === 0) {
+        // ... same empty state HTML ...
+        return;
+      }
+
+      container.innerHTML = sortedDays
+        .slice()
+        .reverse()
+        .map((day, idx) => {
+          const d = byDay[day];
+          const totalOrders = d.logs.reduce((s, l) => {
+            return s + (l.orders ? Object.values(l.orders).length : 0);
+          }, 0);
+
+          // เรียง log ตามเวลา ล่าสุดขึ้นก่อน
+          const sortedLogs = [...d.logs].sort((a, b) => b.timestamp - a.timestamp);
+
+          const logsHTML = sortedLogs.map((log) => {
+            const orders = log.orders ? Object.values(log.orders) : [];
+            const orderCounts = {};
+            orders.forEach(name => { orderCounts[name] = (orderCounts[name] || 0) + 1; });
+            const orderTags = Object.entries(orderCounts).map(([name, count]) =>
+              `<span class="inline-flex items-center gap-1 bg-orange-50 text-orange-700 text-xs px-2 py-0.5 rounded-full border border-orange-100">
+<i class="fa-solid fa-mug-hot text-[9px]"></i>${name}${count > 1 ? ` <span class="font-semibold opacity-70">x${count}</span>` : ""}
+</span>`
+            ).join("");
+
+            return `
+  <div class="py-2.5 first:pt-1 last:pb-1 group">
+    <div class="flex flex-wrap items-start justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="text-xs font-mono text-gray-400 bg-gray-50 px-2 py-1 rounded-lg border border-gray-100">
+          <i class="fa-regular fa-clock text-[10px] mr-1"></i>${formatTime(log.timestamp)}
+        </span>
+        <span class="text-xs text-gray-500 bg-gray-50 px-2 py-1 rounded-lg border border-gray-100">
+          <i class="fa-solid fa-pager text-[10px] mr-1 text-blue-400"></i>${log.device_name || log.device_id || "—"}
+        </span>
+      </div>
+      <div class="flex items-center gap-2">
+        ${log.total_price != null
+                ? `<span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-100">
+              <i class="fa-solid fa-baht-sign text-[10px] mr-0.5"></i>${fmt(log.total_price)}
+             </span>`
+                : ""}
+        <button onclick="deleteLog('${log._key}')"
+          class="opacity-0 group-hover:opacity-100 w-7 h-7 flex items-center justify-center rounded-lg text-gray-300 hover:text-red-500 hover:bg-red-50 transition-all">
+          <i class="fa-solid fa-trash-can text-xs"></i>
+        </button>
+      </div>
+    </div>
+    <div class="flex flex-wrap gap-1.5 mt-2">
+      ${orderTags || '<span class="text-xs text-gray-400">ไม่มีเมนู</span>'}
+    </div>
+  </div>`;
+          }).join("");
+
+          return `
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 mb-3 card-enter"
+             style="animation-delay:${idx * 40}ms">
+          <!-- Header (เหมือนเดิม) -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 bg-blue-600 text-white rounded-xl flex items-center justify-center font-semibold text-sm shrink-0">
+                ${parseInt(day.split("-")[2])}
+              </div>
+              <div class="leading-tight">
+                <p class="font-semibold text-gray-800">${formatDateTH(day)}</p>
+                <p class="text-xs text-gray-400">${day}</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <span class="inline-flex items-center gap-1.5 bg-blue-50 text-blue-700 text-xs font-medium px-3 py-1.5 rounded-full">
+                <i class="fa-solid fa-users text-[10px]"></i>${fmt(d.customers)} คน
+              </span>
+              <span class="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 text-xs font-medium px-3 py-1.5 rounded-full">
+                <i class="fa-solid fa-baht-sign text-[10px]"></i>${fmt(d.revenue)} บาท
+              </span>
+              <span class="inline-flex items-center gap-1.5 bg-orange-50 text-orange-700 text-xs font-medium px-3 py-1.5 rounded-full">
+                <i class="fa-solid fa-clipboard-list text-[10px]"></i>${fmt(totalOrders)} รายการ
+              </span>
+            </div>
+          </div>
+          <!-- Log list -->
+          <div class="border-t border-gray-50 pt-3 divide-y divide-gray-50/70">
+            ${logsHTML}
+          </div>
+        </div>`;
+        })
+        .join("");
+    }
+  </script>
+  <!-- Menu Modal -->
+  <div id="menu-modal" class="fixed inset-0 z-50 hidden">
+    <!-- Backdrop -->
+    <div class="absolute inset-0 bg-black/30 backdrop-blur-sm" onclick="closeMenuModal()"></div>
+    <!-- Panel -->
+    <div class="absolute inset-0 flex items-center justify-center p-4 pointer-events-none">
+      <div
+        class="relative w-full max-w-2xl max-h-[90vh] bg-white rounded-2xl shadow-2xl flex flex-col pointer-events-auto">
+        <!-- Modal Header -->
+        <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100 shrink-0">
+          <div class="flex items-center gap-2">
+            <div class="w-7 h-7 bg-blue-600 rounded-lg flex items-center justify-center">
+              <i class="fa-solid fa-book-open text-white text-xs"></i>
+            </div>
+            <p class="font-semibold text-gray-900 text-sm">รายการเมนู</p>
+          </div>
+          <button onclick="closeMenuModal()"
+            class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-all">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <!-- Modal Body -->
+        <div id="menu-modal-body" class="overflow-y-auto flex-1 p-4 space-y-4">
+          <!-- Skeleton -->
+          <div class="space-y-2">
+            <div class="h-4 bg-gray-100 rounded animate-pulse w-1/3"></div>
+            <div class="h-12 bg-gray-100 rounded-xl animate-pulse"></div>
+            <div class="h-12 bg-gray-100 rounded-xl animate-pulse"></div>
+            <div class="h-12 bg-gray-100 rounded-xl animate-pulse"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>/body>
+
+</html>
