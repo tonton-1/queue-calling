@@ -9,6 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
   <style>
     body {
@@ -411,8 +412,31 @@
       return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
     }
     window.deleteLog = function (key) {
-      if (!confirm("ลบประวัตินี้?")) return;
-      remove(ref(db, `call_logs/${key}`));
+      Swal.fire({
+        title: "ลบประวัตินี้?",
+        text: "ข้อมูลจะถูกลบถาวร ไม่สามารถกู้คืนได้",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonColor: "#ef4444",
+        cancelButtonColor: "#6b7280",
+        confirmButtonText: "<i class='fa-solid fa-trash-can mr-1'></i>ลบ",
+        cancelButtonText: "ยกเลิก",
+        reverseButtons: true,
+        customClass: { popup: "font-[Kanit]" },
+      }).then((result) => {
+        if (result.isConfirmed) {
+          remove(ref(db, `call_logs/${key}`)).then(() => {
+            Swal.fire({
+              title: "ลบแล้ว!",
+              text: "ประวัติถูกลบเรียบร้อย",
+              icon: "success",
+              timer: 1500,
+              showConfirmButton: false,
+              customClass: { popup: "font-[Kanit]" },
+            });
+          });
+        }
+      });
     };
     // ── Daily Breakdown ──
     function renderDailyBreakdown(sortedDays, byDay) {
